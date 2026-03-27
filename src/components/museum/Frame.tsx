@@ -116,11 +116,11 @@ const Frame = forwardRef<THREE.Mesh, FrameProps>(
             lineHeight={1.3}
             font="/fonts/Inter_28pt-SemiBold.ttf"
           >
-            {`${image.title}\n${image.artist}\n${image.date}`}
+            {`${image.title}\n${image.artist}${image.description ? `\n${image.description}` : ""}`}
           </Text>
         </mesh>
 
-        {isZoomed && (
+        {isZoomed && image.link && (
           <mesh
             position={[0, -height / 2 - 0.2, -0.04]}
             onClick={() => {
@@ -135,7 +135,7 @@ const Frame = forwardRef<THREE.Mesh, FrameProps>(
                 color={linkHovered ? "#fff" : "#aaa"}
                 font="/fonts/Inter_28pt-SemiBold.ttf"
               >
-                Open in instagram →
+                Open source →
               </Text>
             </group>
             <boxGeometry args={[1, 0.2, 0.1]} />

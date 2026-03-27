@@ -11,15 +11,12 @@ import { CameraManager } from "./museum/CameraManager";
 import SpotlightGroup from "./museum/SpotlightGroup";
 import { useTour } from "../contexts/TourContext";
 import CeilingLight from "./museum/CeilingLight";
-import { drawingImages } from "../config/imagesConfig";
 
 interface MuseumProps {
   images: ImageMetadata[];
 }
 
-const images = drawingImages;
-
-const Museum: React.FC<MuseumProps> = () => {
+const Museum: React.FC<MuseumProps> = ({ images }) => {
   const { currentFrameIndex, setCurrentFrameIndex, startTour, quitTour } =
     useTour();
   const frameRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -29,7 +26,7 @@ const Museum: React.FC<MuseumProps> = () => {
     while (frameRefs.current.length < images.length) {
       frameRefs.current.push(null);
     }
-  }, []);
+  }, [images.length]);
 
   const { framePositions, frameRotations } = calculateFramePositions(
     defaultRoomDimensions,

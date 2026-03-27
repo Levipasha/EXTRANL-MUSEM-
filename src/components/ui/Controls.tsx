@@ -10,7 +10,17 @@ const Controls: React.FC<ControlsProps> = ({ style }) => {
     "none" | "information" | "settings"
   >("none");
   const [isMuted, setIsMuted] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const updateMobileState = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    updateMobileState();
+    window.addEventListener("resize", updateMobileState);
+    return () => window.removeEventListener("resize", updateMobileState);
+  }, []);
 
   useEffect(() => {
     const audio = new Audio("/bgmusic.mp3");
@@ -64,28 +74,32 @@ const Controls: React.FC<ControlsProps> = ({ style }) => {
   return (
     <div style={style}>
       <div className="absolute bottom-4 right-4 flex gap-2">
-        <button
-          onClick={toggleMute}
-          className="bg-white/10 backdrop-blur-md p-3 rounded-full hover:bg-white/20 transition-colors"
-          aria-label={isMuted ? "Activer le son" : "Couper le son"}
-        >
-          {isMuted ? (
-            <VolumeX size={20} className="text-white" />
-          ) : (
-            <Volume2 size={20} className="text-white" />
-          )}
-        </button>
+        {!isMobile && (
+          <>
+            <button
+              onClick={toggleMute}
+              className="bg-white/10 backdrop-blur-md p-3 rounded-full hover:bg-white/20 transition-colors"
+              aria-label={isMuted ? "Activer le son" : "Couper le son"}
+            >
+              {isMuted ? (
+                <VolumeX size={20} className="text-white" />
+              ) : (
+                <Volume2 size={20} className="text-white" />
+              )}
+            </button>
 
-        <button
-          onClick={() =>
-            setDisplaySettings((prev) =>
-              prev === "settings" ? "none" : "settings"
-            )
-          }
-          className="bg-white/10 backdrop-blur-md p-3 rounded-full hover:bg-white/20 transition-colors"
-        >
-          <Keyboard size={20} className="text-white" />
-        </button>
+            <button
+              onClick={() =>
+                setDisplaySettings((prev) =>
+                  prev === "settings" ? "none" : "settings"
+                )
+              }
+              className="bg-white/10 backdrop-blur-md p-3 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <Keyboard size={20} className="text-white" />
+            </button>
+          </>
+        )}
         <button
           onClick={() =>
             setDisplaySettings((prev) =>
