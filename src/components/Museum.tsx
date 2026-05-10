@@ -14,9 +14,11 @@ import CeilingLight from "./museum/CeilingLight";
 
 interface MuseumProps {
   images: ImageMetadata[];
+  /** Passed from Scene after GPU detection; skips heavy effects on integrated GPUs */
+  isLowGPU?: boolean;
 }
 
-const Museum: React.FC<MuseumProps> = ({ images }) => {
+const Museum: React.FC<MuseumProps> = ({ images, isLowGPU = false }) => {
   const { currentFrameIndex, setCurrentFrameIndex, startTour, quitTour } =
     useTour();
   const frameRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -81,18 +83,28 @@ const Museum: React.FC<MuseumProps> = ({ images }) => {
           return null;
         })}
 
-        <ambientLight intensity={0.3} />
-        <directionalLight intensity={2.5} position={[0, -100, 5]} />
+        {/*
+          Lighting strategy:
+          - Low GPU: simple ambient + directional only (0 texture units used for lights)
+          - High GPU: full spotlight rig + ceiling decorative lights
+          Each THREE.SpotLight with castShadow=true consumes 1 shadow-map texture unit.
+          With 16 total units available and Environment + frames + floor already using
+          ~10 units, we must keep light count minimal on low-end GPUs.
+        */}
+        <ambientLight intensity={isLowGPU ? 1.2 : 0.3} />
+        <directionalLight intensity={isLowGPU ? 2.0 : 2.5} position={[0, -100, 5]} />
 
-        <SpotlightGroup roomHeight={defaultRoomDimensions.height} />
-        <CeilingLight position={[-0.75, 3.95, 5]} />
-        <CeilingLight position={[0.75, 3.95, 5]} />
-
-        <CeilingLight position={[-0.95, 3.95, 8]} />
-        <CeilingLight position={[0.95, 3.95, 8]} />
-
-        <CeilingLight position={[-1.15, 3.95, 11]} />
-        <CeilingLight position={[1.15, 3.95, 11]} />
+        {!isLowGPU && (
+          <>
+            <SpotlightGroup roomHeight={defaultRoomDimensions.height} />
+            <CeilingLight position={[-0.75, 3.95, 5]} />
+            <CeilingLight position={[0.75, 3.95, 5]} />
+            <CeilingLight position={[-0.95, 3.95, 8]} />
+            <CeilingLight position={[0.95, 3.95, 8]} />
+            <CeilingLight position={[-1.15, 3.95, 11]} />
+            <CeilingLight position={[1.15, 3.95, 11]} />
+          </>
+        )}
       </group>
     </ZoomProvider>
   );

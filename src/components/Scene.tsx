@@ -4,9 +4,8 @@ import {
   AdaptiveDpr,
   AdaptiveEvents,
   Environment,
-  Preload,
+  useDetectGPU,
 } from "@react-three/drei";
-import { Perf } from "r3f-perf";
 import Museum from "./Museum";
 import { ImageMetadata } from "../types/museum";
 import { useAnimation } from "../contexts/AnimationContext";
@@ -25,6 +24,37 @@ const EmptyFallback = ({ onLoaded }: { onLoaded: () => void }) => {
   return null;
 };
 
+/**
+ * Separate component so useDetectGPU can run inside the Canvas context
+ * (it needs the WebGL renderer to be available).
+ */
+const SceneContent: React.FC<{ images: ImageMetadata[]; onLoaded: () => void }> = ({
+  images,
+  onLoaded,
+}) => {
+  const gpu = useDetectGPU();
+  // tier 0–1 = low-end / integrated GPUs (e.g., Intel UHD)
+  const isLowGPU = gpu.tier <= 1 || gpu.isMobile;
+
+  return (
+    <>
+      <AdaptiveDpr pixelated />
+      <AdaptiveEvents />
+      <color attach="background" args={["#000000"]} />
+
+      <Suspense fallback={<EmptyFallback onLoaded={onLoaded} />}>
+        <Museum images={images} isLowGPU={isLowGPU} />
+        {/*
+          Environment costs ~4-6 texture units on its own.
+          Skip it on low-end GPUs to stay within the 16-unit budget;
+          Museum.tsx adds ambient + directional fallback lights instead.
+        */}
+        {!isLowGPU && <Environment preset="city" />}
+      </Suspense>
+    </>
+  );
+};
+
 const Scene: React.FC<SceneProps> = ({ images }) => {
   const { sceneOpacity, sceneBlur, handleAssetsLoaded } = useAnimation();
 
@@ -38,22 +68,17 @@ const Scene: React.FC<SceneProps> = ({ images }) => {
       }}
     >
       <Canvas
-        shadows
+        shadows={false}          // disabling shadows frees shadow-map texture units
         camera={{
           position: [0, 2, 14],
           fov: 60,
         }}
-        dpr={[1.5, 2.5]}
+        dpr={[1, 2]}             // tightened upper bound (was 1.5-2.5) to save VRAM
+        gl={{ antialias: false }} // saves 1-2 texture units on low-end devices
       >
-        <Preload all />
-        <AdaptiveDpr pixelated />
-        <AdaptiveEvents />
-        {/* <Perf minimal={true} /> */}
-        <color attach="background" args={["#000000"]} />
-        <Suspense fallback={<EmptyFallback onLoaded={handleAssetsLoaded} />}>
-          <Museum images={images} />
-          <Environment preset="city" />
-        </Suspense>
+        {/* NOTE: <Preload all /> was removed — it forced all textures into GPU at
+            once, directly causing the "Trying to use 16 texture units" overflow. */}
+        <SceneContent images={images} onLoaded={handleAssetsLoaded} />
       </Canvas>
     </div>
   );

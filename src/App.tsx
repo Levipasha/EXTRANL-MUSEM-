@@ -9,11 +9,11 @@ import UIElements from "./components/ui/UIElements";
 
 function App() {
   const [images, setImages] = useState<ImageMetadata[]>([]);
-  const defaultProdApiUrl = "https://server-one-psi-87.vercel.app/api";
-  const isLocalHost = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-  const apiBaseUrl =
-    (import.meta as any)?.env?.VITE_API_URL ||
-    (isLocalHost ? "http://localhost:5000/api" : defaultProdApiUrl);
+  const PROD_API_URL = "https://sverx.nanoprofiles.com/api";
+  // Always use VITE_API_URL if set, otherwise always fall back to production.
+  // Never try localhost — the backend is deployed remotely.
+  const apiBaseUrl: string =
+    (import.meta as any)?.env?.VITE_API_URL || PROD_API_URL;
 
   useEffect(() => {
     let active = true;
@@ -42,10 +42,13 @@ function App() {
         const data = await response.json();
         const mapped = mapGalleryToMuseum(data?.items || []);
         if (active) {
-          setImages(mapped.length ? mapped : isLocalHost ? drawingImages : []);
+          // In dev with no remote images yet, show local stubs so museum isn't empty
+          const isDev = (import.meta as any)?.env?.DEV === true;
+          setImages(mapped.length ? mapped : isDev ? drawingImages : []);
         }
       } catch (error) {
-        if (active) setImages(isLocalHost ? drawingImages : []);
+        const isDev = (import.meta as any)?.env?.DEV === true;
+        if (active) setImages(isDev ? drawingImages : []);
       }
     };
 
@@ -53,7 +56,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [apiBaseUrl, isLocalHost]);
+  }, [apiBaseUrl]);
 
   return (
     <div className="relative w-full h-screen">
